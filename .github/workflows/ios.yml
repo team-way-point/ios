@@ -92,6 +92,7 @@ jobs:
             | (["[실행 기록 #\(env.GITHUB_RUN_NUMBER)](\($repo)/actions/runs/\(env.GITHUB_RUN_ID))"]
               + (if env.PR_NUMBER != "" then ["[PR #\(env.PR_NUMBER)](\($repo)/pull/\(env.PR_NUMBER))"] else [] end)) as $links
             | {
+                username: "way-front",
                 content: "\($head) · \(env.BRANCH | plain)\n\($title)\n\($links | join(" · "))",
                 allowed_mentions: {parse: []},
                 flags: 4
