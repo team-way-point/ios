@@ -60,3 +60,41 @@ jobs:
           name: Way.xcresult
           path: ${{ runner.temp }}/Way.xcresult
           retention-days: 7
+
+  # CI 결과를 팀 Discord 에 알린다. 시크릿이 없거나(포크 PR 포함) 전송에 실패해도 CI 결과는 바뀌지 않는다
+  notify:
+    name: Discord 알림
+    needs: test
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: 결과 보내기
+        continue-on-error: true
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          RESULT: ${{ needs.test.result }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          TITLE: ${{ github.event.pull_request.title || github.event.head_commit.message || '직접 실행' }}
+        run: |
+          if [ -z "$DISCORD_WEBHOOK_URL" ]; then
+            echo "::notice::DISCORD_WEBHOOK_URL 시크릿이 없어 Discord 알림을 건너뜁니다."
+            exit 0
+          fi
+          # 제목과 브랜치 이름은 누구나 지을 수 있으므로 서식 문자를 풀고 멘션을 막는다. flags 4 는 링크 미리 보기를 끈다
+          jq -n '
+            def plain: gsub("(?<c>[\\\\*_~|`<>\\[\\]])"; "\\\(.c)");
+            "\(env.GITHUB_SERVER_URL)/\(env.GITHUB_REPOSITORY)" as $repo
+            | (if env.RESULT == "success" then "✅ WAY iOS CI 성공" else "❌ WAY iOS CI 실패" end) as $head
+            | (env.TITLE | split("\n")[0] | .[0:120] | plain) as $title
+            | (["[실행 기록 #\(env.GITHUB_RUN_NUMBER)](\($repo)/actions/runs/\(env.GITHUB_RUN_ID))"]
+              + (if env.PR_NUMBER != "" then ["[PR #\(env.PR_NUMBER)](\($repo)/pull/\(env.PR_NUMBER))"] else [] end)) as $links
+            | {
+                username: "way-front",
+                content: "\($head) · \(env.BRANCH | plain)\n\($title)\n\($links | join(" · "))",
+                allowed_mentions: {parse: []},
+                flags: 4
+              }' |
+            curl -fsS --max-time 20 -H 'Content-Type: application/json' --data-binary @- "$DISCORD_WEBHOOK_URL"
