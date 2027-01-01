@@ -146,7 +146,7 @@ xcodebuild -project Way.xcodeproj -scheme Way -destination 'platform=iOS Simulat
 xcodebuild -project Way.xcodeproj -scheme WayClip -destination 'platform=iOS Simulator,name=iPhone 17' build
 ```
 
-처음 것은 맥에서 WayKit만, 두 번째 것은 시뮬레이터에서 앱 테스트와 WayKit 테스트를 함께 돌리고, 세 번째 것은 App Clip을 빌드합니다. GitHub Actions(`.github/workflows/ios.yml`)는 `develop`·`main`으로 가는 PR과 두 브랜치에 push할 때 셋 다 돌립니다. 끝나면 성공과 실패를 Discord 채널에 알립니다. 웹훅 주소는 저장소의 Actions 시크릿 `DISCORD_WEBHOOK_URL`에 넣습니다. 시크릿이 없으면 알림만 건너뛰고, 알림을 보내지 못해도 CI 결과는 바뀌지 않습니다.
+처음 것은 맥에서 WayKit만, 두 번째 것은 시뮬레이터에서 앱 테스트와 WayKit 테스트를 함께 돌리고, 세 번째 것은 App Clip을 빌드합니다. GitHub Actions(`.github/workflows/ios.yml`)는 `develop`·`main`으로 가는 PR과 두 브랜치에 push할 때 셋 다 돌립니다. `develop`·`main`에 들어간 빌드가 끝나면 성공과 실패를 Discord 채널에 알립니다. PR 실행은 알리지 않습니다. 웹훅 주소는 저장소의 Actions 시크릿 `DISCORD_WEBHOOK_URL`에 넣습니다. 시크릿이 없으면 알림만 건너뛰고, 알림을 보내지 못해도 CI 결과는 바뀌지 않습니다.
 
 TMAP 시험(`WayTmapTests`, `WayTmapMapTests`)은 네트워크를 쓰지 않습니다. `WayTmapMapTests`는 어느 지도를 쓸지와 인증 실패, 5초 넘김, 제때 뜬 경우의 기억을 SDK 없이 시험합니다. 흉내 서버를 띄웠을 때만 도는 시험도 있습니다:
 
